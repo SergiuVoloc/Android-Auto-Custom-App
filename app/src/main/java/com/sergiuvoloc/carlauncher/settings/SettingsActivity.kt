@@ -13,7 +13,8 @@ import com.sergiuvoloc.carlauncher.Prefs
 import com.sergiuvoloc.carlauncher.R
 import com.sergiuvoloc.carlauncher.ScaledActivity
 import com.sergiuvoloc.carlauncher.databinding.ActivitySettingsBinding
-import com.sergiuvoloc.carlauncher.photos.DriveFolder
+import com.sergiuvoloc.carlauncher.photos.OneDriveAuth
+import com.sergiuvoloc.carlauncher.photos.OneDriveClient
 import com.sergiuvoloc.carlauncher.photos.PhotoSyncWorker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -34,10 +35,11 @@ class SettingsActivity : ScaledActivity() {
         setContentView(ui.root)
         prefs = Prefs(this)
 
-        ui.folderLink.setText(prefs.folderLink)
-        ui.apiKey.setText(prefs.apiKey)
+        ui.clientId.setText(prefs.clientId)
         ui.back.setOnClickListener { finish() }
-        ui.sync.setOnClickListener { saveAndSync() }
+        ui.account.setOnClickListener { if (prefs.refreshToken.isEmpty()) signIn() else signOut() }
+        ui.folder.setOnClickListener { pickFolder() }
+        ui.sync.setOnClickListener { PhotoSyncWorker.syncNow(this) }
         ui.importFile.setOnClickListener {
             try {
                 pickFile.launch(arrayOf("text/*", "application/octet-stream"))
@@ -59,7 +61,7 @@ class SettingsActivity : ScaledActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
-                    ui.syncStatus.text = prefs.syncStatus
+                    showStatus()
                     delay(1000)
                 }
             }
@@ -72,17 +74,43 @@ class SettingsActivity : ScaledActivity() {
     }
 
     private fun save() {
-        prefs.folderLink = ui.folderLink.text.toString()
-        prefs.apiKey = ui.apiKey.text.toString()
+        prefs.clientId = ui.clientId.text.toString()
     }
 
-    private fun saveAndSync() {
+    private fun signIn() {
         save()
-        when {
-            DriveFolder.parse(prefs.folderLink) == null -> toast(R.string.bad_link)
-            prefs.apiKey.isEmpty() -> toast(R.string.no_key)
-            else -> PhotoSyncWorker.syncNow(this)
+        if (ConfigImport.clientId(prefs.clientId) == null) {
+            toast(R.string.bad_client_id)
+            return
         }
+        signIn(OneDriveAuth(prefs.clientId, prefs)) {
+            showStatus()
+            pickFolder()
+        }
+    }
+
+    private fun signOut() {
+        prefs.refreshToken = ""
+        prefs.folder = null
+        prefs.syncStatus = ""
+        showStatus()
+    }
+
+    private fun pickFolder() {
+        chooseFolder(OneDriveClient(OneDriveAuth(prefs.clientId, prefs))) {
+            prefs.folder = it
+            PhotoSyncWorker.syncNow(this)
+            showStatus()
+        }
+    }
+
+    private fun showStatus() {
+        val signedIn = prefs.refreshToken.isNotEmpty()
+        val folder = prefs.folder
+        ui.account.setText(if (signedIn) R.string.sign_out else R.string.sign_in)
+        ui.folder.isEnabled = signedIn
+        ui.folder.text = folder?.name ?: getString(R.string.choose_folder)
+        ui.sync.isEnabled = signedIn && folder != null
         ui.syncStatus.text = prefs.syncStatus
     }
 
@@ -98,15 +126,14 @@ class SettingsActivity : ScaledActivity() {
         } catch (_: SecurityException) {
             null
         }
-        val config = ConfigImport.parse(text.orEmpty())
-        config.folderLink?.let { ui.folderLink.setText(it) }
-        config.apiKey?.let { ui.apiKey.setText(it) }
-        if (config.folderLink == null && config.apiKey == null) toast(R.string.nothing_imported)
-        else saveAndSync()
+        val clientId = ConfigImport.clientId(text.orEmpty())
+        if (clientId == null) toast(R.string.nothing_imported) else ui.clientId.setText(clientId)
     }
 
     private fun showValues() {
-        ui.intervalLabel.text = getString(R.string.interval_label, prefs.intervalSeconds)
+        ui.intervalLabel.text = prefs.intervalSeconds.let {
+            if (it < 60) getString(R.string.interval_seconds, it) else getString(R.string.interval_minutes, it / 60)
+        }
         ui.dimLabel.text = getString(R.string.dim_label, prefs.dimPercent)
     }
 
@@ -123,7 +150,7 @@ class SettingsActivity : ScaledActivity() {
         })
 
     private companion object {
-        val INTERVALS = listOf(10, 15, 30, 60, 120, 300, 600)
+        val INTERVALS = listOf(30, 60, 300, 600, 900, 1800, 3600)
         const val MAX_IMPORT_BYTES = 4096
     }
 }

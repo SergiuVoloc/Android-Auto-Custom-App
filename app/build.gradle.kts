@@ -12,8 +12,13 @@ android {
         // Head units often report a newer Android version than they run, so stay below 10.
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+    buildTypes {
+        // Debug builds let anyone with adb read the stored OneDrive sign-in, so install this one.
+        // It shares the local debug key because the app is only ever sideloaded.
+        release { signingConfig = signingConfigs.getByName("debug") }
     }
     buildFeatures { viewBinding = true }
     compileOptions {

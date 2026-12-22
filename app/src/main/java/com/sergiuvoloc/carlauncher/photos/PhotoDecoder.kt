@@ -23,10 +23,11 @@ object PhotoDecoder {
         null
     }
 
-    fun isImage(file: File): Boolean {
+    /** Longer side in pixels, or 0 if the file isn't a readable image. */
+    fun longEdge(file: File): Int {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
-        return bounds.outWidth > 0 && bounds.outHeight > 0
+        return maxOf(bounds.outWidth, bounds.outHeight, 0)
     }
 
     @RequiresApi(28)

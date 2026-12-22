@@ -32,10 +32,12 @@ import androidx.work.WorkManager
 import com.sergiuvoloc.carlauncher.media.MediaListener
 import com.sergiuvoloc.carlauncher.media.YouTubeMusicController
 import com.sergiuvoloc.carlauncher.photos.PhotoBackgroundView
+import com.sergiuvoloc.carlauncher.photos.RemoteFolder
 import com.sergiuvoloc.carlauncher.settings.SettingsActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -249,19 +251,46 @@ class HomeActivityTest {
     }
 
     @Test
-    fun `settings saves what is typed`() {
+    fun `photo stays for ten minutes even when coming back from an app`() {
+        writePhoto(400, 300, "one.1")
+        writePhoto(400, 300, "two.1")
+        val controller = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        val photo = controller.get().findViewById<PhotoBackgroundView>(R.id.photo)
+        waitUntil { photo.hasPhoto }
+        val first = photo.current
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(4))
+        controller.pause().stop()
+        controller.start().resume()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(5))
+        Thread.sleep(300)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertSame(first, photo.current)
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(2))
+        waitUntil { photo.current !== first }
+    }
+
+    @Test
+    fun `settings screen`() {
+        prefs.refreshToken = "token"
+        prefs.folder = RemoteFolder("D", "F", "Photos 2026")
+        prefs.syncStatus = "Stored 300 of 1240 photos"
         val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
         val settings = controller.get()
-        settings.findViewById<TextView>(R.id.folderLink).text = "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp"
-        settings.findViewById<TextView>(R.id.apiKey).text = " key "
+        settings.findViewById<TextView>(R.id.clientId).text = " 12345678-90ab-cdef-1234-567890abcdef "
         snapshot(settings, "settings")
+        assertEquals("Photos 2026", settings.findViewById<TextView>(R.id.folder).text)
+        assertEquals("Change photo every 10 min", settings.findViewById<TextView>(R.id.intervalLabel).text)
+        settings.findViewById<View>(R.id.account).performClick()
+        assertEquals("", prefs.refreshToken)
+        assertFalse(settings.findViewById<View>(R.id.sync).isEnabled)
         controller.pause()
-        assertEquals("key", prefs.apiKey)
-        assertTrue(prefs.folderLink.endsWith("1AbCdEfGhIjKlMnOp"))
+        assertEquals("12345678-90ab-cdef-1234-567890abcdef", prefs.clientId)
     }
 
     /** Circles make any stretching obvious. */
-    private fun writePhoto(w: Int, h: Int) {
+    private fun writePhoto(w: Int, h: Int, name: String = "test.1") {
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(0f, 0f, 0f, h.toFloat(), Color.rgb(90, 170, 230), Color.rgb(240, 150, 70), Shader.TileMode.CLAMP)
@@ -272,7 +301,7 @@ class HomeActivityTest {
             paint.color = Color.WHITE
             for (y in 300 until h step 700) for (x in 400 until w step 700) drawCircle(x.toFloat(), y.toFloat(), 150f, paint)
         }
-        val file = File(app.filesDir, "photos/test.1").apply { parentFile!!.mkdirs() }
+        val file = File(app.filesDir, "photos/$name").apply { parentFile!!.mkdirs() }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
     }
 

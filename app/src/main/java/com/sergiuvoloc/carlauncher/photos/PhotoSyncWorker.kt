@@ -30,17 +30,17 @@ class PhotoSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     private fun sync(): Result {
         val prefs = Prefs(applicationContext)
-        val folder = DriveFolder.parse(prefs.folderLink)
-        if (folder == null || prefs.apiKey.isEmpty()) {
+        val folder = prefs.folder
+        if (folder == null || prefs.refreshToken.isEmpty()) {
             prefs.syncStatus = applicationContext.getString(R.string.sync_not_configured)
             return Result.failure()
         }
         return try {
             val result = PhotoCache(applicationContext)
-                .sync(DriveClient(prefs.apiKey), folder, isCancelled = { isStopped })
+                .sync(OneDriveClient(OneDriveAuth(prefs.clientId, prefs)), folder, isCancelled = { isStopped })
             if (!isStopped) prefs.syncStatus = describe(result)
             Result.success()
-        } catch (e: DriveSetupException) {
+        } catch (e: SetupException) {
             prefs.syncStatus = e.message.orEmpty()
             Result.failure()
         } catch (_: IOException) {
@@ -56,9 +56,9 @@ class PhotoSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             DateFormat.getTimeFormat(context).format(now)
         return when {
             result.failed > 0 ->
-                context.getString(R.string.sync_partial, result.total, result.failed, time)
-            result.total == 0 -> context.getString(R.string.sync_empty)
-            else -> context.getString(R.string.sync_done, result.total, time)
+                context.getString(R.string.sync_partial, result.stored, result.remote, result.failed, time)
+            result.remote == 0 -> context.getString(R.string.sync_empty)
+            else -> context.getString(R.string.sync_done, result.stored, result.remote, time)
         }
     }
 

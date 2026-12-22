@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
@@ -52,6 +53,11 @@ class HomeActivity : ScaledActivity() {
     private val grid = AppGridAdapter(::onAppClick, ::onAppLongClick)
     private val handler = Handler(Looper.getMainLooper())
     private var apps: List<AppEntry> = emptyList()
+
+    // Kept outside the slideshow so that coming back from an app doesn't change the photo early.
+    private var photoQueue = emptyList<File>()
+    private var shownPhoto: File? = null
+    private var shownAt = 0L
 
     /** The dock slot being filled, or null when the app grid is just for launching. */
     private var choosingSlot: Int? = null
@@ -125,20 +131,22 @@ class HomeActivity : ScaledActivity() {
     // Photos
 
     private suspend fun runSlideshow() {
-        var queue = emptyList<File>()
-        var last: File? = null
         while (true) {
-            if (queue.isEmpty()) {
-                queue = withContext(Dispatchers.IO) { cache.photos() }.shuffled()
-                if (queue.isEmpty()) {
+            val remaining = shownAt + prefs.intervalSeconds * 1000L - SystemClock.elapsedRealtime()
+            if (ui.photo.hasPhoto && remaining > 0 && shownPhoto?.exists() == true) delay(remaining)
+            if (photoQueue.isEmpty()) {
+                photoQueue = withContext(Dispatchers.IO) { cache.photos() }.shuffled()
+                if (photoQueue.isEmpty()) {
                     ui.photo.clear()
                     delay(EMPTY_POLL_MS)
                     continue
                 }
-                if (queue.size > 1 && queue.first() == last) queue = queue.drop(1) + queue.first()
+                if (photoQueue.size > 1 && photoQueue.first() == shownPhoto) {
+                    photoQueue = photoQueue.drop(1) + photoQueue.first()
+                }
             }
-            val file = queue.first()
-            queue = queue.drop(1)
+            val file = photoQueue.first()
+            photoQueue = photoQueue.drop(1)
             val metrics = resources.displayMetrics
             val width = ui.photo.width.takeIf { it > 0 } ?: metrics.widthPixels
             val height = ui.photo.height.takeIf { it > 0 } ?: metrics.heightPixels
@@ -147,9 +155,9 @@ class HomeActivity : ScaledActivity() {
                 delay(UNREADABLE_DELAY_MS)
                 continue
             }
-            last = file
+            shownPhoto = file
+            shownAt = SystemClock.elapsedRealtime()
             ui.photo.show(bitmap, animate = ui.photo.hasPhoto)
-            delay(prefs.intervalSeconds * 1000L)
         }
     }
 

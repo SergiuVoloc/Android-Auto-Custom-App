@@ -18,7 +18,8 @@ class PhotoBackgroundView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
 
-    private var current: Bitmap? = null
+    var current: Bitmap? = null
+        private set
     private var previous: Bitmap? = null
     private var progress = 1f
     private var animator: ValueAnimator? = null
