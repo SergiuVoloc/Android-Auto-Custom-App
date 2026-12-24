@@ -32,6 +32,7 @@ import androidx.work.WorkManager
 import com.sergiuvoloc.carlauncher.media.MediaListener
 import com.sergiuvoloc.carlauncher.media.YouTubeMusicController
 import com.sergiuvoloc.carlauncher.photos.PhotoBackgroundView
+import com.sergiuvoloc.carlauncher.photos.PhotoSource
 import com.sergiuvoloc.carlauncher.photos.RemoteFolder
 import com.sergiuvoloc.carlauncher.settings.SettingsActivity
 import org.junit.Assert.assertEquals
@@ -273,19 +274,29 @@ class HomeActivityTest {
 
     @Test
     fun `settings screen`() {
+        assertEquals(PhotoSource.GOOGLE_DRIVE, prefs.source)
         prefs.refreshToken = "token"
         prefs.folder = RemoteFolder("D", "F", "Photos 2026")
         prefs.syncStatus = "Stored 300 of 1240 photos"
         val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
         val settings = controller.get()
         settings.findViewById<TextView>(R.id.clientId).text = " 12345678-90ab-cdef-1234-567890abcdef "
-        snapshot(settings, "settings")
+        snapshot(settings, "settings-onedrive")
         assertEquals("Photos 2026", settings.findViewById<TextView>(R.id.folder).text)
         assertEquals("Change photo every 10 min", settings.findViewById<TextView>(R.id.intervalLabel).text)
         settings.findViewById<View>(R.id.account).performClick()
         assertEquals("", prefs.refreshToken)
         assertFalse(settings.findViewById<View>(R.id.sync).isEnabled)
+        settings.findViewById<View>(R.id.googleDrive).performClick()
+        assertTrue(settings.findViewById<View>(R.id.driveSettings).isVisible)
+        assertFalse(settings.findViewById<View>(R.id.oneDriveSettings).isVisible)
+        assertTrue(settings.findViewById<View>(R.id.sync).isEnabled)
+        settings.findViewById<TextView>(R.id.folderLink).text = "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp"
+        settings.findViewById<TextView>(R.id.apiKey).text = " key "
+        snapshot(settings, "settings-drive")
         controller.pause()
+        assertEquals(PhotoSource.GOOGLE_DRIVE, prefs.source)
+        assertEquals("key", prefs.apiKey)
         assertEquals("12345678-90ab-cdef-1234-567890abcdef", prefs.clientId)
     }
 

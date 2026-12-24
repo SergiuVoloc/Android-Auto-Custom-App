@@ -41,13 +41,19 @@
     <string name="sign_in_enter">and enter this code</string>
     <string name="sign_in_wait">Waiting for you to sign in…</string>
     <string name="bad_client_id">Enter the application (client) ID from Microsoft first</string>
-    <string name="nothing_imported">No application (client) ID found in that file</string>
+    <string name="nothing_imported">No folder link, API key or client ID found in that file</string>
     <string name="cannot_reach_onedrive">Can\'t reach OneDrive. Check the internet connection.</string>
     <string name="interval_seconds">Change photo every %1$d s</string>
     <string name="interval_minutes">Change photo every %1$d min</string>
-    <string name="sync_not_configured">Sign in and choose a photo folder</string>
-    <string name="sync_offline">Can\'t reach OneDrive. Will retry.</string>
+    <string name="sync_not_configured">Set up a photo folder in Settings</string>
+    <string name="sync_offline">Can\'t reach the photo folder. Will retry.</string>
     <string name="sync_empty">No photos in this folder or its subfolders</string>
     <string name="sync_done">Stored %1$d of %2$d photos, synced %3$s</string>
     <string name="sync_partial">Stored %1$d of %2$d photos, %3$d couldn\'t be downloaded, %4$s</string>
+    <string name="google_drive">Google Drive</string>
+    <string name="onedrive">OneDrive</string>
+    <string name="folder_link">Google Drive folder link</string>
+    <string name="api_key">Google API key</string>
+    <string name="bad_link">Paste a Google Drive folder link</string>
+    <string name="no_key">Enter a Google API key</string>
 </resources>

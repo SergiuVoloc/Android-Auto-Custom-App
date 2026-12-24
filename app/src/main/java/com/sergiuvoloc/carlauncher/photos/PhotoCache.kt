@@ -8,7 +8,7 @@ import kotlin.random.Random
 data class SyncResult(val remote: Int, val stored: Int, val failed: Int)
 
 /**
- * A random selection of the OneDrive folder's photos, kept locally so they show without internet.
+ * A random selection of the cloud folder's photos, kept locally so they show without internet.
  * When the folder holds more than fit, older picks are gradually swapped for others.
  */
 class PhotoCache(
@@ -23,11 +23,10 @@ class PhotoCache(
         dir.listFiles { f -> f.isFile && PARTIAL !in f.name }?.toList().orEmpty()
 
     /**
-     * Nothing is deleted unless the whole folder was listed successfully, and a changed photo
-     * keeps its old copy until the new one has arrived.
+     * [remote] must be the complete listing, because photos missing from it are deleted. A changed
+     * photo keeps its old copy until the new one has arrived.
      */
-    fun sync(client: OneDriveClient, folder: RemoteFolder, isCancelled: () -> Boolean = { false }): SyncResult {
-        val remote = client.listPhotos(folder)
+    fun sync(remote: List<RemotePhoto>, isCancelled: () -> Boolean = { false }): SyncResult {
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Can't create photo storage")
         dir.listFiles { f -> PARTIAL in f.name }?.forEach { it.delete() }
 
@@ -48,7 +47,7 @@ class PhotoCache(
             val target = File(dir, nameOf(photo))
             val partial = File(dir, target.name + PARTIAL)
             try {
-                client.download(photo, partial)
+                photo.download(partial)
                 if (!partial.renameTo(target)) throw IOException("Can't save photo")
                 photos().filter { keyOf(it) == keyOf(photo) && it != target }.forEach { it.delete() }
                 trim(target)

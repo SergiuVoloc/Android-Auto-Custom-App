@@ -2,11 +2,26 @@ package com.sergiuvoloc.carlauncher
 
 import android.content.Context
 import androidx.core.content.edit
+import com.sergiuvoloc.carlauncher.photos.PhotoSource
 import com.sergiuvoloc.carlauncher.photos.RemoteFolder
 import com.sergiuvoloc.carlauncher.photos.TokenStore
 
 class Prefs(context: Context) : TokenStore {
     private val sp = context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)
+
+    /** Anyone who already chose a OneDrive folder in version 1.1 stays on OneDrive. */
+    var source: PhotoSource
+        get() = PhotoSource.entries.find { it.name == sp.getString("source", null) }
+            ?: if (folder != null) PhotoSource.ONEDRIVE else PhotoSource.GOOGLE_DRIVE
+        set(v) = sp.edit { putString("source", v.name) }
+
+    var folderLink: String
+        get() = sp.getString("folder_link", "")!!
+        set(v) = sp.edit { putString("folder_link", v.trim()) }
+
+    var apiKey: String
+        get() = sp.getString("api_key", "")!!
+        set(v) = sp.edit { putString("api_key", v.trim()) }
 
     var clientId: String
         get() = sp.getString("client_id", "")!!

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -13,8 +14,10 @@ import com.sergiuvoloc.carlauncher.Prefs
 import com.sergiuvoloc.carlauncher.R
 import com.sergiuvoloc.carlauncher.ScaledActivity
 import com.sergiuvoloc.carlauncher.databinding.ActivitySettingsBinding
+import com.sergiuvoloc.carlauncher.photos.DriveFolder
 import com.sergiuvoloc.carlauncher.photos.OneDriveAuth
 import com.sergiuvoloc.carlauncher.photos.OneDriveClient
+import com.sergiuvoloc.carlauncher.photos.PhotoSource
 import com.sergiuvoloc.carlauncher.photos.PhotoSyncWorker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -35,11 +38,20 @@ class SettingsActivity : ScaledActivity() {
         setContentView(ui.root)
         prefs = Prefs(this)
 
+        ui.folderLink.setText(prefs.folderLink)
+        ui.apiKey.setText(prefs.apiKey)
         ui.clientId.setText(prefs.clientId)
+        prefs.source = prefs.source // Pin the default, which depends on whether a folder is chosen.
+        ui.source.check(if (prefs.source == PhotoSource.ONEDRIVE) R.id.oneDrive else R.id.googleDrive)
+        ui.source.setOnCheckedChangeListener { _, id ->
+            prefs.source = if (id == R.id.oneDrive) PhotoSource.ONEDRIVE else PhotoSource.GOOGLE_DRIVE
+            prefs.syncStatus = ""
+            showStatus()
+        }
         ui.back.setOnClickListener { finish() }
         ui.account.setOnClickListener { if (prefs.refreshToken.isEmpty()) signIn() else signOut() }
         ui.folder.setOnClickListener { pickFolder() }
-        ui.sync.setOnClickListener { PhotoSyncWorker.syncNow(this) }
+        ui.sync.setOnClickListener { syncNow() }
         ui.importFile.setOnClickListener {
             try {
                 pickFile.launch(arrayOf("text/*", "application/octet-stream"))
@@ -74,7 +86,21 @@ class SettingsActivity : ScaledActivity() {
     }
 
     private fun save() {
+        prefs.folderLink = ui.folderLink.text.toString()
+        prefs.apiKey = ui.apiKey.text.toString()
         prefs.clientId = ui.clientId.text.toString()
+    }
+
+    private fun syncNow() {
+        save()
+        val problem = when {
+            prefs.source == PhotoSource.ONEDRIVE -> null // The button is off until a folder is chosen.
+            DriveFolder.parse(prefs.folderLink) == null -> R.string.bad_link
+            prefs.apiKey.isEmpty() -> R.string.no_key
+            else -> null
+        }
+        if (problem != null) toast(problem) else PhotoSyncWorker.syncNow(this)
+        showStatus()
     }
 
     private fun signIn() {
@@ -105,12 +131,15 @@ class SettingsActivity : ScaledActivity() {
     }
 
     private fun showStatus() {
+        val oneDrive = prefs.source == PhotoSource.ONEDRIVE
+        ui.driveSettings.isVisible = !oneDrive
+        ui.oneDriveSettings.isVisible = oneDrive
         val signedIn = prefs.refreshToken.isNotEmpty()
         val folder = prefs.folder
         ui.account.setText(if (signedIn) R.string.sign_out else R.string.sign_in)
         ui.folder.isEnabled = signedIn
         ui.folder.text = folder?.name ?: getString(R.string.choose_folder)
-        ui.sync.isEnabled = signedIn && folder != null
+        ui.sync.isEnabled = !oneDrive || (signedIn && folder != null)
         ui.syncStatus.text = prefs.syncStatus
     }
 
@@ -126,8 +155,12 @@ class SettingsActivity : ScaledActivity() {
         } catch (_: SecurityException) {
             null
         }
-        val clientId = ConfigImport.clientId(text.orEmpty())
-        if (clientId == null) toast(R.string.nothing_imported) else ui.clientId.setText(clientId)
+        val config = ConfigImport.parse(text.orEmpty())
+        if (config == ConfigImport()) toast(R.string.nothing_imported)
+        config.folderLink?.let { ui.folderLink.setText(it) }
+        config.apiKey?.let { ui.apiKey.setText(it) }
+        config.clientId?.let { ui.clientId.setText(it) }
+        save()
     }
 
     private fun showValues() {

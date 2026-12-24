@@ -122,11 +122,11 @@ class PhotoSyncTest {
 
     @Test
     fun `finds photos in every subfolder and downloads them once`() {
-        val first = cache.sync(client, year)
+        val first = cache.sync(client.listPhotos(year))
         assertEquals(5, first.remote)
         assertEquals(listOf("a", "b", "c", "d", "e"), ids())
         val downloads = requests.count { it.path!!.startsWith("/public") }
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         assertEquals(downloads, requests.count { it.path!!.startsWith("/public") })
     }
 
@@ -139,7 +139,7 @@ class PhotoSyncTest {
     @Test
     fun `download addresses never receive the sign-in`() {
         thumbnailWidth = 0
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         val downloads = requests.filter { it.path!!.startsWith("/public") }
         assertEquals(5, downloads.size)
         downloads.forEach { assertNull(it.getHeader("Authorization")) }
@@ -148,27 +148,27 @@ class PhotoSyncTest {
     @Test
     fun `uses the original when the thumbnail is too small`() {
         thumbnailWidth = 800
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         assertTrue(cache.photos().all { PhotoDecoder.longEdge(it) == 3000 })
         assertEquals(5, temp.root.resolve("photos").list()!!.size)
     }
 
     @Test
     fun `failures never delete photos`() {
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         failing = mapOf("jan" to 503)
-        assertThrows(IOException::class.java) { cache.sync(client, year) }
+        assertThrows(IOException::class.java) { cache.sync(client.listPhotos(year)) }
         failing = mapOf("year" to 404)
-        assertThrows(SetupException::class.java) { cache.sync(client, year) }
+        assertThrows(SetupException::class.java) { cache.sync(client.listPhotos(year)) }
         assertEquals(listOf("a", "b", "c", "d", "e"), ids())
     }
 
     @Test
     fun `follows deleted and changed photos`() {
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         val before = cache.photos().map { it.name }.toSet()
         photos = mapOf("jan" to listOf("b" to "1", "c" to "2"))
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         assertEquals(listOf("b", "c"), ids())
         assertEquals(1, cache.photos().count { it.name in before })
     }
@@ -177,15 +177,15 @@ class PhotoSyncTest {
     fun `large folders are sampled and old picks are swapped`() {
         photos = mapOf("jan" to (1..20).map { "p$it" to "1" })
         cache = newCache(max = 5)
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         val first = ids()
         assertEquals(5, first.size)
 
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         assertEquals("Recent picks stay", first, ids())
 
         cache.photos().take(2).forEach { it.setLastModified(1_000_000) }
-        cache.sync(client, year)
+        cache.sync(client.listPhotos(year))
         assertEquals(5, ids().size)
         assertEquals("Only the two old ones were swapped", 3, ids().count { it in first })
     }

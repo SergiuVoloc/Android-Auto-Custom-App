@@ -12,8 +12,8 @@ android {
         // Head units often report a newer Android version than they run, so stay below 10.
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
     buildTypes {
         // Debug builds let anyone with adb read the stored OneDrive sign-in, so install this one.

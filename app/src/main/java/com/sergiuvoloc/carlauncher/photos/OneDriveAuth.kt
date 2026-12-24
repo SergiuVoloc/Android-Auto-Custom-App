@@ -7,9 +7,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/** A problem the user has to fix; retrying won't help. */
-class SetupException(message: String) : Exception(message)
-
 data class DeviceCode(
     val deviceCode: String,
     val userCode: String,

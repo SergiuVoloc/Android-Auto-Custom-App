@@ -3,7 +3,20 @@
 A simple home screen for an Android head unit (designed for a 2000x1200 T20). Your own photos fill the
 background, with YouTube Music controls on the left, the clock on the right and your apps along the bottom.
 
-## Photo setup (OneDrive)
+## Photo setup
+
+Choose one source in Settings.
+
+### Google Drive (default)
+
+1. Put photos in a Google Drive folder, with subfolders if you like, and share it as **Anyone with the link: Viewer**.
+   Anyone who has the link can see them.
+2. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable the **Google Drive API**,
+   then create an **API key** and restrict it to the Drive API.
+3. To avoid typing on the head unit, save a text file on a USB stick with the folder link on one line and the API key
+   on the next. Delete it afterwards.
+
+### OneDrive
 
 The app needs its own Microsoft app ID, created once on a computer. The ID is not a secret.
 
@@ -19,6 +32,8 @@ your whole OneDrive, although the app only opens folders you browse to or choose
 the app's access at [account.microsoft.com](https://account.microsoft.com/privacy/app-access) (personal accounts). Work
 accounts may need an administrator to approve the app.
 
+### What is stored
+
 Photos are found in the chosen folder and every subfolder. Up to 300 random ones (500 MB) are kept on the unit so they
 show without internet. If there are more, up to 30 picks older than a week are swapped for others at each sync, every
 6 hours while there is a connection.
@@ -27,9 +42,9 @@ show without internet. If there are more, up to 30 picks older than a week are s
 
 1. Copy the APK to a USB stick, open it on the head unit and allow installing unknown apps.
 2. Open **Car Launcher > All apps > Settings** (the sliders icon):
-   - **Import from file**, or type the client ID
-   - **Sign in to OneDrive**, then enter the code shown on your phone
-   - Open your photo folder and tap **Use this folder**
+   - Google Drive: **Import from file**, or type the folder link and API key, then **Sync now**
+   - OneDrive: import or type the client ID, tap **Sign in to OneDrive**, enter the code on another device, then open
+     your photo folder and tap **Use this folder**
    - **Set as home screen**
    - **Allow song info**, then switch on Car Launcher
 

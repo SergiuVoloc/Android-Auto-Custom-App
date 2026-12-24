@@ -30,14 +30,13 @@ class PhotoSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     private fun sync(): Result {
         val prefs = Prefs(applicationContext)
-        val folder = prefs.folder
-        if (folder == null || prefs.refreshToken.isEmpty()) {
-            prefs.syncStatus = applicationContext.getString(R.string.sync_not_configured)
-            return Result.failure()
-        }
         return try {
-            val result = PhotoCache(applicationContext)
-                .sync(OneDriveClient(OneDriveAuth(prefs.clientId, prefs)), folder, isCancelled = { isStopped })
+            val photos = listPhotos(prefs)
+            if (photos == null) {
+                prefs.syncStatus = applicationContext.getString(R.string.sync_not_configured)
+                return Result.failure()
+            }
+            val result = PhotoCache(applicationContext).sync(photos, isCancelled = { isStopped })
             if (!isStopped) prefs.syncStatus = describe(result)
             Result.success()
         } catch (e: SetupException) {
@@ -47,6 +46,16 @@ class PhotoSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             prefs.syncStatus = applicationContext.getString(R.string.sync_offline)
             Result.retry()
         }
+    }
+
+    /** Null if the chosen source hasn't been set up. */
+    private fun listPhotos(prefs: Prefs): List<RemotePhoto>? = when (prefs.source) {
+        PhotoSource.GOOGLE_DRIVE -> DriveFolder.parse(prefs.folderLink)
+            ?.takeIf { prefs.apiKey.isNotEmpty() }
+            ?.let { DriveClient(prefs.apiKey).listPhotos(it) }
+        PhotoSource.ONEDRIVE -> prefs.folder
+            ?.takeIf { prefs.refreshToken.isNotEmpty() }
+            ?.let { OneDriveClient(OneDriveAuth(prefs.clientId, prefs)).listPhotos(it) }
     }
 
     private fun describe(result: SyncResult): String {
