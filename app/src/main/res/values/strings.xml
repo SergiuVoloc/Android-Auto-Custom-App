@@ -56,4 +56,12 @@
     <string name="api_key">Google API key</string>
     <string name="bad_link">Paste a Google Drive folder link</string>
     <string name="no_key">Enter a Google API key</string>
+
+    <string name="maps_and_music">Maps + Music</string>
+    <string name="split_service_description">Opens Google Maps and YouTube Music side by side when you tap the Maps + Music icon, and drags the divider so Maps gets more room. It doesn\'t read or store what is on the screen.</string>
+    <string name="split_explanation">To open two apps side by side and resize them, Car Launcher needs its accessibility service switched on once.\n\nIt is only used when you tap this icon, to split the screen and drag the divider. It doesn\'t read or store what is on the screen.\n\nOn the next screen, find Maps + Music and switch it on.</string>
+    <string name="open_accessibility">Open accessibility settings</string>
+    <string name="no_accessibility_screen">This unit hides the accessibility settings. See the README for another way.</string>
+    <string name="split_missing_app">Google Maps and YouTube Music must both be installed</string>
+    <string name="split_unsupported">This unit didn\'t allow split screen</string>
 </resources>

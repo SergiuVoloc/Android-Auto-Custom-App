@@ -7,6 +7,8 @@ import android.content.Intent
 import android.graphics.drawable.Drawable
 import com.sergiuvoloc.carlauncher.Prefs
 import com.sergiuvoloc.carlauncher.media.YouTubeMusicController
+import com.sergiuvoloc.carlauncher.split.SplitActivity
+import com.sergiuvoloc.carlauncher.split.SplitScreenService
 
 data class AppEntry(val component: ComponentName, val label: String, val icon: Drawable) {
     val key: String get() = component.flattenToString()
@@ -19,7 +21,10 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(intent, 0)
-            .filter { it.activityInfo.packageName != context.packageName }
+            .filter {
+                it.activityInfo.packageName != context.packageName ||
+                    it.activityInfo.name == SplitActivity::class.java.name
+            }
             .map {
                 AppEntry(
                     ComponentName(it.activityInfo.packageName, it.activityInfo.name),
@@ -64,7 +69,7 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
 
     private companion object {
         val DEFAULT_PACKAGES = listOf(
-            "com.google.android.apps.maps",
+            SplitScreenService.MAPS,
             YouTubeMusicController.PACKAGE,
             "com.waze",
             "com.zjinnova.zlink",

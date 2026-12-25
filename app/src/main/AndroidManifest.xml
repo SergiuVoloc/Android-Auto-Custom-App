@@ -12,6 +12,7 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.google.android.apps.maps" />
     </queries>
 
     <application
@@ -23,9 +24,7 @@
 
         <activity
             android:name=".HomeActivity"
-            android:clearTaskOnLaunch="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
-            android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
@@ -47,6 +46,34 @@
             android:exported="false"
             android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".split.SplitActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_split"
+            android:label="@string/maps_and_music"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.CarLauncher.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".split.SplitScreenService"
+            android:exported="true"
+            android:label="@string/maps_and_music"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/split_service" />
+        </service>
 
         <!-- Notification access is what lets an app see other apps' media sessions. -->
         <service

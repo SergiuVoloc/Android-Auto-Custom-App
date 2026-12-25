@@ -149,8 +149,8 @@ class HomeActivityTest {
         home.dock().getChildAt(2).performClick()
         assertTrue(home.view(R.id.appsPanel).isVisible)
         val grid = home.findViewById<ViewGroup>(R.id.appGrid)
-        waitUntil { grid.childCount == 3 }
-        (0 until 3).map(grid::getChildAt)
+        waitUntil { grid.childCount == 4 } // Including Maps + Music.
+        (0 until 4).map(grid::getChildAt)
             .first { it.findViewById<TextView>(R.id.label).text == "Radio" }.performClick()
         assertFalse(home.view(R.id.appsPanel).isVisible)
         assertEquals("Radio", launchHome().dockLabels()[2])
@@ -168,6 +168,12 @@ class HomeActivityTest {
         assertFalse(home.view(R.id.appsPanel).isVisible)
         home.onBackPressedDispatcher.onBackPressed()
         assertFalse(home.isFinishing)
+    }
+
+    @Test
+    fun `stays in recent apps`() {
+        val info = app.packageManager.getActivityInfo(ComponentName(app, HomeActivity::class.java), 0)
+        assertEquals(0, info.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS)
     }
 
     @Test

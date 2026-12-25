@@ -60,6 +60,23 @@ adb shell cmd notification allow_listener com.sergiuvoloc.carlauncher/com.sergiu
 - Play resumes the last YouTube Music queue. To play offline, that queue must be downloaded in YouTube Music.
   If it doesn't start within 5 seconds, YouTube Music opens instead.
 
+## Maps + Music
+
+The **Maps + Music** icon in **All apps** opens Google Maps and YouTube Music side by side. Hold a dock slot to put it
+there. The first tap asks you to switch on its accessibility service, which is what lets it split the screen and drag
+the divider. Android picks the nearest size it allows to 70/30, usually about 67/33; some units only allow 50/50.
+
+If the unit hides the accessibility settings, switch it on from a computer. This replaces any other accessibility
+service that is on:
+
+```bash
+adb shell settings put secure enabled_accessibility_services com.sergiuvoloc.carlauncher/com.sergiuvoloc.carlauncher.split.SplitScreenService
+```
+
+```bash
+adb shell settings put secure accessibility_enabled 1
+```
+
 ## Build
 
 Needs JDK 17+ and the Android SDK (platform 36).
